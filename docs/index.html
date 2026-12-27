@@ -426,12 +426,84 @@ main.live #gestureHint{display:flex;align-items:center;justify-content:center;ga
 @media(min-width:480px) and (max-height:480px){
  #realHands.square{width:min(100%,max(60px,calc(100dvh - 253px)));margin:auto}
 }
+
+/* The slider and the live stroke share the same two physical thresholds. */
+#feel{position:relative}
+#tune{display:flex;align-items:center;justify-content:center;width:auto;padding:0 16px;gap:7px;font-size:14px;font-weight:550;white-space:nowrap}
+#tune svg{width:20px}
+#tune[aria-expanded=true]{background:#e6efc8}
+#feelPanel{width:min(302px,94vw);position:absolute;top:calc(100% + 12px);left:0;
+  padding:15px 18px 12px;background:#fffefbf7;border:1px solid #697a372b;
+  box-shadow:0 12px 44px #25340b19;backdrop-filter:blur(16px);border-radius:22px;
+  max-height:calc(100dvh - 104px);overflow:auto}
+#feelPanel .recordTitle{font-weight:600}
+#sensitivity{width:100%;margin:6px 0 0;height:32px;cursor:pointer;display:block;accent-color:#678532;touch-action:pan-y}
+#feelPanel .scale,#feelPanel .stages{display:grid;grid-template-columns:repeat(3,1fr);font-size:12px;color:#667458;text-align:center}
+#feelPanel .scale span:first-child{text-align:left}
+#feelPanel .scale span:last-child{text-align:right}
+#feelValue{font-weight:600;color:#495d29}
+#feelHelp{margin:16px 0 9px;font-size:13px;line-height:1.6;color:#596646}
+#feelPanel .stages{padding:10px 0;background:#f1f4e6;border-radius:15px}
+#feelPanel .stages span+span{border-left:1px solid #dce2ce}
+#feelPanel b{display:block;color:#41542b;font-size:15px;line-height:21px;margin-top:3px;font-variant-numeric:tabular-nums}
+#standard{height:34px;margin:7px auto 0;font-size:13px;width:100px;color:#52663a;background:none;box-shadow:none;border:0}
+#standard:hover{background:#f1f4e6}
+header:has(#tune[aria-expanded=true]){z-index:6}
+#travelMeter{--pit:44%;width:min(236px,65vw);position:relative;height:24px;font-size:12px;color:#647155}
+#travelMeter:not([hidden])~#rotateHint{display:none}
+#travelMeter i,#travelMeter b{height:4px;border-radius:4px;background:#d9decb;display:block}
+#travelMeter b{background:#76973f;width:0}
+#travelMeter i::after{position:absolute;content:"";height:9px;width:2px;top:-2.5px;left:var(--pit);border-radius:4px;background:#516735}
+#travelMeter span{position:absolute;bottom:0;line-height:1.2}
+#travelMeter span:first-of-type{left:0}
+#pitLabel{left:var(--pit);transform:translateX(-50%)}
+#travelMeter span:last-child{right:0}
+#travelMeter[data-open=true] b{background:#c68029}
+#travelMeter[data-open=true] #pitLabel{color:#985610;font-weight:600}
+@media(max-width:1000px),(max-height:540px){
+ #tune{width:42px;padding:0}
+ #tune span{display:none}
+ #feelPanel{left:50%;transform:translateX(-50%)}
+}
+@media(max-width:870px){
+ #feelPanel{position:fixed;top:calc(var(--safeTop,16px) + 54px);left:50%}
+}
+@media(min-width:606px) and (max-width:870px) and (min-height:541px){
+ #feelPanel{top:calc(clamp(21px,5vh,51px) + 58px)}
+}
+@media(max-width:710px){
+ #tune{height:39px;width:39px}
+ #camera,#showHands,#record:not(.busy){padding:0;width:39px;min-width:39px;height:39px}
+ #camera span,#showHands span,#record:not(.busy) span{display:none}
+}
+@media(max-width:600px) and (min-height:481px){
+ #tune{height:42px;width:42px}
+ #camera[aria-pressed=false]{width:auto;padding:0 27px}
+ #camera[aria-pressed=false] span{display:inline}
+}
+@media(max-width:407px){
+ main.live header .logo{display:none}
+ main.live header{justify-content:center}
+ main.live .controls{gap:5px}
+}
+@media(max-width:364px){
+ #tune{height:38px;width:38px}
+}
+@media(max-width:420px){
+ main.live #record.busy{min-width:39px;padding:0 7px;gap:5px}
+ main.live #record.busy span{display:none}
+ main.live .controls:has(#record.busy){gap:4px}
+}
+@media(max-height:520px){
+ #travelMeter{height:5px}
+ #travelMeter span{display:none}
+}
 </style>
 </head>
 <body>
 <main>
   <div id="floor" aria-hidden="true"></div>
-  <canvas id="scene" aria-label="脆皮青苹果。轻点开裂，向内拖动压碎，碎后往复揉匀。拖动空白处、右键拖动或双指滑动旋转。"></canvas>
+  <canvas id="scene" aria-label="脆皮青苹果。轻点开裂，拖动压出大坑，继续拖远捏碎整颗。拖动空白处、右键拖动或双指滑动旋转。"></canvas>
   <canvas id="touches" hidden aria-hidden="true"></canvas>
   <div id="tip" aria-hidden="true"></div>
   <header>
@@ -452,6 +524,22 @@ main.live #gestureHint{display:flex;align-items:center;justify-content:center;ga
           <label title="香芋紫"><input type="radio" name="pulp" value="#cfb8ef" aria-label="香芋紫"><i></i><span>香芋紫</span></label>
           <label title="抹茶绿"><input type="radio" name="pulp" value="#c6dd87" aria-label="抹茶绿"><i></i><span>抹茶绿</span></label>
         </div>
+      </div>
+      <div id="feel">
+        <button id="tune" aria-label="调节灵敏度" title="调节鼠标和单指拖动的灵敏度" aria-expanded="false" aria-controls="feelPanel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+          <span>灵敏度</span>
+        </button>
+        <section id="feelPanel" aria-label="拖动灵敏度" hidden>
+          <div class="recordTitle"><label for="sensitivity">拖动灵敏度</label><button id="closeFeel" aria-label="收起灵敏度设置">×</button></div>
+          <input id="sensitivity" type="range" min="0" max="100" step="1" value="50" aria-describedby="feelHelp">
+          <div class="scale"><span>更稳</span><output id="feelValue" for="sensitivity">标准</output><span>更灵敏</span></div>
+          <p id="feelHelp">鼠标或单指从落点拖开，距离按苹果宽度算。</p>
+          <div class="stages">
+            <span>轻裂<b>轻点</b></span><span>大坑<b id="pitAt"></b></span><span>整颗碎<b id="wholeAt"></b></span>
+          </div>
+          <button id="standard">恢复默认</button>
+        </section>
       </div>
       <button id="camera" aria-pressed="false" aria-label="开启手势" title="开启摄像头与镜像预览，只在本机识别手势">
         <svg viewBox="0 0 24 24"><rect x="2.2" y="5.5" width="13.6" height="13" rx="3.5"/><path d="m15.9 10 5.7-3.1v10.2L15.9 14"/></svg>
@@ -505,7 +593,11 @@ main.live #gestureHint{display:flex;align-items:center;justify-content:center;ga
     <div id="mix" hidden>
       <span>揉匀</span><progress id="progress" max="1" value="0" aria-label="混合进度"></progress><output id="percent"></output>
     </div>
-    <div id="hint">轻点开裂 · 从中间向下拖出流心 · 从两侧往里挤碎</div>
+    <div id="hint">轻点开裂 · 拖出大坑 · 继续拖远捏碎整颗</div>
+    <div id="travelMeter" aria-hidden="true" hidden>
+      <i><b id="travelFill"></b></i>
+      <span>轻裂</span><span id="pitLabel">大坑</span><span>整颗碎</span>
+    </div>
     <div id="rotateHint">双指滑动、拖动空白处或右键拖动旋转</div>
     <div id="gestureHint"><span>右手 ← ↓</span><span>左手 → ↑</span><span>OK 停一下复原</span></div>
   </footer>
@@ -712,6 +804,7 @@ window.appleBank={"snap":["AAANAOf//f8dAMD/IADr/zwA//8tAAkA2P/AAEL/+wDw/uYARQCg/
     }
     reset(){
       this.lastBurst=this.quietUntil=this.lastMajor=this.lastTiny=this.lastWet=this.lastLift=-10;
+      this.thumbBurst=null;
       this.lastTap=this.lastMove=this.lastFold=this.lastJuice=-10;
       this.travel=this.grit=0;
       if(!this.ctx)return;
@@ -739,11 +832,21 @@ window.appleBank={"snap":["AAANAOf//f8dAMD/IADr/zwA//8tAAkA2P/AAEL/+wDw/uYARQCg/
       if(!this.ctx||this.muted||this.level===0||!(energy>0))return;
       if(kind!=='thumbs'&&kind!=='squeeze')return;
       const c=this.ctx,t=c.currentTime;
-      if(t-this.lastBurst<.52)return;
       const whole=kind==='squeeze';
+      // The collar can give way while the puncture is still ringing. Duck
+      // just that split, leaving the wet layer and recording bus untouched.
+      const split=whole&&this.thumbBurst;
+      if(!split&&t-this.lastBurst<.52)return;
+      const buffer=breakBuffer(c,this.pool,whole,x,shape);
+      if(split){
+        const now=c.currentTime;
+        split.amp.gain.setTargetAtTime(0,now,.003);
+        split.src.stop(now+.022);
+      }
       this.lastMajor=this.lastBurst=t;
       this.quietUntil=t+(whole ? .38 : .22);
-      this.playStereo(breakBuffer(c,this.pool,whole,x,shape),Math.sqrt(clamp(energy)));
+      const voice=this.playStereo(buffer,Math.sqrt(clamp(energy)));
+      this.thumbBurst=whole?null:voice;
     }
     juice(power,x=0,remaining=1){
       const c=this.ctx;
@@ -759,8 +862,12 @@ window.appleBank={"snap":["AAANAOf//f8dAMD/IADr/zwA//8tAAkA2P/AAEL/+wDw/uYARQCg/
       src.buffer=buffer;
       amp.gain.value=gain;
       src.connect(amp);amp.connect(this.master);
-      src.onended=()=>{src.disconnect();amp.disconnect();this.active.delete(src)};
+      src.onended=()=>{
+        if(this.thumbBurst?.src===src)this.thumbBurst=null;
+        src.disconnect();amp.disconnect();this.active.delete(src);
+      };
       this.active.add(src);src.start(c.currentTime);
+      return {src,amp};
     }
     tap(x=0,energy=.35,fresh=true){
       if(!this.ctx||this.muted||this.level===0||!(energy>0))return;
@@ -930,7 +1037,7 @@ window.appleBank={"snap":["AAANAOf//f8dAMD/IADr/zwA//8tAAkA2P/AAEL/+wDw/uYARQCg/
     // Stress is expressed relative to the shell's local bending strength.
     // A broken edge transfers part of the excess to its neighbours at both ends.
     drive({pads=[[-.19,0],[.19,0]],left=0,right=0,compression=0,speed=0,twist=0,impulse=0,
-           local=false,over=false,stroke=false}={}){
+           local=false,over=false,stroke=false,pierce=false}={}){
       if(this.ruptures.squeeze)return false;
       left=clamp(left);right=clamp(right);compression=clamp(compression);
       const [[lx,ly],[rx,ry]]=pads;
@@ -1007,19 +1114,23 @@ window.appleBank={"snap":["AAANAOf//f8dAMD/IADr/zwA//8tAAkA2P/AAEL/+wDw/uYARQCg/
       // Count fractures made on this stroke only, including those immediately
       // before a deep drag spread the load over the two contact patches.
       const joined=fresh+.36*(this.hold?.made||0);
-      const big=whole||fresh>=5&&joined>=8&&impulse>.46&&peak>compression;
+      // A deep drag can still push a plug of cracked plates into the
+      // filling. Already spent plates contribute no new brittle sound.
+      const through=pierce&&!!this.hold&&peak>.9&&impulse>.8&&!this.facesHole(cx,cy,1.04);
+      const big=whole||through||fresh>=5&&joined>=8&&impulse>.46&&peak>compression;
       // Only first-time failures release energy. Revisit a different face
       // after a plunge and its brittle connections can still break locally.
-      if(!fresh&&!whole)return false;
+      if(!fresh&&!whole&&!through)return false;
       const kind=whole?'squeeze':'thumbs';
       const x=fresh?sx/fresh:cx,y=fresh?sy/fresh:cy;
       const spread=clamp(Math.sqrt(span/Math.max(fresh,1))*1.65);
       // A second face can yield independently. Keep the earlier basins
       // in apple space. A stroke overlapping a rim just chips that rim.
       const extra=!whole&&this.pockets.length>0;
-      const separate=extra&&joined>=11&&this.pockets.length<6&&
+      const separate=extra&&(through||joined>=11)&&this.pockets.length<6&&
         this.pockets.at(-1).age>.53&&!this.facesHole(cx,cy,1.04);
       if(big&&(!this.ruptures[kind]||separate)){
+        if(through&&!whole)this.imprint(this.hold.contact,.64);
         this.end(true);this.preload(null,0);
         if(whole){
           // Once no surrounding load path remains, the last isolated hinges let go.
@@ -1035,7 +1146,7 @@ window.appleBank={"snap":["AAANAOf//f8dAMD/IADr/zwA//8tAAkA2P/AAEL/+wDw/uYARQCg/
           const [u,v]=rupture.origin;
           rupture.center=rotate({x:u,y:v,z:Math.sqrt(Math.max(.02,1-u*u-v*v))},this.view,true);
           this.pockets.push(rupture);
-          if(extra)for(const [px,py,p] of [[lx,ly,left],[rx,ry,right]]){
+          if(extra&&!through)for(const [px,py,p] of [[lx,ly,left],[rx,ry,right]]){
             if(p<.31)continue;
             const q=rotate({x:px,y:py,z:Math.sqrt(Math.max(.03,1-px*px-py*py))},this.view,true);
             this.imprint(q,.49+.51*p);
@@ -1087,17 +1198,18 @@ window.appleBank={"snap":["AAANAOf//f8dAMD/IADr/zwA//8tAAkA2P/AAEL/+wDw/uYARQCg/
     }
     // A deliberate click is a small impulse. A hold, cancelled drag or
     // second finger on glass never calls this path.
-    tap(){
+    tap(sensitivity=.5){
       const h=this.hold;
-      if(!h||h.made||h.peak>.115)return false;
+      if(!h||h.made||h.peak>=.215)return false;
+      const gain=clamp(sensitivity)-.5;
       const b=h.nearby.find(v=>v.threshold===.215)?.b;
       const fresh=!!b&&!b.goal&&!h.old&&h.soft<.49;
       if(fresh){
-        b.curl=.89;b.goal=.32+.13*b.grain;this.broken++;
-        h.dent=this.imprint(h.contact,.396+.03*b.grain);
+        b.curl=.89;b.goal=.32+.13*b.grain+.26*gain;this.broken++;
+        h.dent=this.imprint(h.contact,.396+.03*b.grain+.22*gain);
       }
       this.depth=Math.max(this.depth,fresh?.148:.082);this.busy=true;
-      this.sound?.tap?.(h.ax,.42-.2*h.soft,fresh);
+      this.sound?.tap?.(h.ax,.42-.2*h.soft+.24*gain,fresh);
       if(fresh)this.releaseCollar();
       return fresh;
     }
@@ -1168,16 +1280,16 @@ window.appleBank={"snap":["AAANAOf//f8dAMD/IADr/zwA//8tAAkA2P/AAEL/+wDw/uYARQCg/
       for(const c of this.contacts.values())c.held=c.target>0;
       if(this.contacts.size)this.busy=true;
     }
-    move(x,y) {
+    move(x,y,load) {
       const h=this.hold; if(!h)return;
       const dx=x-h.x, dy=y-h.y, dist=length(dx,dy), inward=-(dx*h.ux+dy*h.uy);
       const central=h.r<.36;
       // No elapsed time or pointer velocity contributes to compression.
       const travel=central ? Math.max(0,-dy) : Math.max(0,inward);
-      const f=clamp((travel-.022)/.595);
+      const f=clamp(load??(travel-.022)/.595);
       const canPull=h.soft>.16 || h.old>.43 || h.made>=3;
       const out=central ? Math.max(0,dy,Math.abs(dx)-.35*Math.abs(dy)):Math.max(0,-inward);
-      const stretch=canPull ? clamp((out-.027)/1.27) : 0;
+      const stretch=canPull&&load===undefined ? clamp((out-.027)/1.27) : 0;
       const amount=Math.min(1,(.057+.402*f+(canPull ? .12 : 0)+stretch)/Math.max(.001,dist));
       h.px=dx*amount; h.py=dy*amount; h.stretch=stretch;
       h.force=f;
@@ -5627,8 +5739,15 @@ window.AppleHandMesh={"points":"5fgl8tbk1/h583vmDfmt8oHnGPlv8dnlLvm+8tDjXPkx9Vzo
     return point;
   }
   class AppleControls {
+    // Distances are in units of the rendered radius. Sensitivity moves the
+    // two boundaries together and always leaves room to stop inside the pit.
+    static distances(value=50){
+      const s=Number.isFinite(value)?clamp(value/100):.5;
+      return {pit:.56-.32*s,whole:1.12-.44*s,sensitivity:s};
+    }
     constructor(apple,flakes,findSurface,hands) {
       this.apple=apple;this.flakes=flakes;this.hands=hands;
+      this.distances=AppleControls.distances();
       this.origins=new WeakMap();
       this.findSurface=findSurface;this.contact=null;this.previous=null;
       apple.scatter=(...args)=>flakes?.burst(...args);
@@ -5644,7 +5763,11 @@ window.AppleHandMesh={"points":"5fgl8tbk1/h583vmDfmt8oHnGPlv8dnlLvm+8tDjXPkx9Vzo
       const hit=this.findSurface(x,y);
       if(!hit || this.contact)return false;
       this.contact={kind,x,y,hit,fired:false,px:x,py:y,t,rate:0,last:0};
-      if(kind==='press'&&!this.apple.ruptures.squeeze)this.apple.begin(...hit);
+      if(kind==='press'&&!this.apple.ruptures.squeeze){
+        this.apple.begin(...hit);
+        this.contact.range=this.distances;
+        this.contact.reach=0;
+      }
       return true;
     }
     impact(kind,power){return this.apple.burst(kind,power)}
@@ -5698,6 +5821,56 @@ window.AppleHandMesh={"points":"5fgl8tbk1/h583vmDfmt8oHnGPlv8dnlLvm+8tDjXPkx9Vzo
       c.t=t;c.last=span;
       return c.mode;
     }
+    // A stroke keeps its original landing spot and calibration. Sliding
+    // back unloads the apple but does not undo a break or add more travel.
+    press(c,dx,dy){
+      const a=this.apple,{pit,whole}=c.range;
+      const d=Math.hypot(dx,dy);
+      const nx=dx/(d||1),ny=dy/(d||1);
+      c.reach=Math.max(c.reach,d);
+      const twist=.22*nx*ny;
+      if(d+1e-7>=whole){
+        const x=.22*c.x,y=.22*c.y,tilt=.13*ny;
+        a.drive({pads:[[x-.52,y-tilt],[x+.52,y+tilt]],
+          compression:1,speed:c.rate,impulse:1,twist});
+        return;
+      }
+      const depth=clamp(d/pit);
+      const load=clamp((d-pit)/(whole-pit));
+      const h=a.hold;
+      // A fast stroke can cross a boundary between two pointer events.
+      // Test the boundary before adding any local cracks at the endpoint.
+      if(!c.opened&&d+1e-7>=pit){
+        c.opened=true;
+        // The pressure front follows the initial contact inwards. Keep
+        // enough of the collar around the opening, even for rim starts.
+        const x=.68*c.x+.16*pit*nx,y=.68*c.y+.16*pit*ny;
+        const inset=Math.max(1,Math.hypot(x,y)/.43);
+        const ox=x/inset,oy=y/inset,tilt=.055*nx;
+        const pads=[[ox-.29,oy-tilt],[ox+.29,oy+tilt]];
+        if(!a.facesHole(ox,oy,1.04)){
+          c.pierced=a.drive({pads,left:.97,right:.97,impulse:.88+.1*c.rate,
+            speed:c.rate,twist,pierce:true});
+        }
+      }
+      // drive() releases the point contact when a basin opens. Further
+      // travel on the very same stroke now compresses the intact rim.
+      if(h&&a.hold===h){
+        const soft=a.facesHole(c.x,c.y,.46);
+        const outward=dx*h.ux+dy*h.uy;
+        if(soft&&(h.r<.25?dy>0:outward>0)){
+          a.move(h.x+dx,h.y+dy);
+        }else{
+          const f=.64*Math.pow(depth,.85)+.32*load;
+          a.move(h.x+dx,h.y+dy,f);
+        }
+      }
+      if(c.opened){
+        a.loadLeft=a.loadRight=c.pierced?.32*depth:0;
+        a.loadSide=.84*load*load;
+        a.busy=true;
+      }
+    }
     move(x,y,t=performance.now()){
       const c=this.contact,a=this.apple;
       if(!c)return;
@@ -5713,31 +5886,7 @@ window.AppleHandMesh={"points":"5fgl8tbk1/h583vmDfmt8oHnGPlv8dnlLvm+8tDjXPkx9Vzo
       }
       if(c.fired)return;
       if(c.kind==='press'){
-        const h=a.hold;if(!h)return;
-        // Travel past a local dent loads the surrounding shell. Opposite-side
-        // support varies continuously with starting position and drag direction.
-        const side=clamp((Math.abs(c.x)-.255)/.265);
-        const inward=-Math.sign(c.x)*dx;
-        const travel=Math.max(0,-dy*(1-.58*side),inward*side/Math.max(.67,clamp(Math.abs(c.x)/.83)));
-        a.move(h.x+dx,h.y+dy);
-        // Deepen a central stroke after the first dent. A side squeeze
-        // still requires the longer, opposed travel towards the centre.
-        const yieldAt=.55+.13*side;
-        if(travel<yieldAt||a.ruptures.squeeze)return;
-        const support=clamp(side*inward/(Math.hypot(dx,dy)+.001));
-        const press=clamp((travel-yieldAt)/.23);
-        const power=clamp(.75+.18*c.rate+.07*press);
-        const ox=c.x*(1-.88*support),oy=c.y+.12*dy;
-        const span=.31+.14*support;
-        const skew=.108*dx;
-        const pads=[[ox-span,oy-skew],[ox+span,oy+skew]];
-        // The pressure front widens when the centre gives way. Load the
-        // rim beyond the pre-cracked dent even on a very slow descent.
-        const yielding=press>.48;
-        const load=(1-support)*(.58+.42*press+(yielding?.27*(1-press)*(1-side):0));
-        c.fired=a.drive({pads,left:load,right:load,
-          compression:clamp(support*(.54+.71*press)),speed:c.rate,
-          twist:.2*dx*dy,impulse:yielding?power:0});
+        if(c.range)this.press(c,dx,dy);
         return;
       }
       // Legacy named gestures remain available to regression tests.
@@ -6427,6 +6576,13 @@ class AppleMonitor{
       const mr=bounds($('mix'));
       round(ctx,mr,14,'#fffef6ed');
       text(ctx,'揉匀 '+$('percent').textContent,mr.x+mr.width*.5,mr.y+mr.height/2,13,'#435c24','center');
+    }else if(!$('travelMeter').hidden){
+      const meter=$('travelMeter');
+      const track=bounds(meter.querySelector('i')),label=bounds($('pitLabel'));
+      round(ctx,track,2,'#d9decb');
+      round(ctx,bounds($('travelFill')),2,meter.dataset.open==='true'?'#c68029':'#76973f');
+      if(label.width)round(ctx,{x:label.x+label.width/2-1,y:track.y-2,width:2,height:8},1,'#516735');
+      for(const el of meter.querySelectorAll('span'))centered(ctx,el,12,'#576542');
     }else if(monitor.el.hidden)centered(ctx,$('rotateHint'),12,'#6b745d');
     if(!monitor.el.hidden){
       for(const label of $('gestureHint').children)centered(ctx,label,12,'#536543');
@@ -6693,6 +6849,35 @@ class AppleMonitor{
   for(const ev of ['pointerdown','focusin'])document.addEventListener(ev,e=>{
     if(!filling.contains(e.target))picker.setAttribute('aria-expanded','false');
   });
+  const feel=$('feel'),tune=$('tune'),panel=$('feelPanel'),slider=$('sensitivity');
+  const meter=$('travelMeter'),fill=$('travelFill');
+  function showFeel(open,refocus=false){
+    panel.hidden=!open;
+    tune.setAttribute('aria-expanded',String(open));
+    if(refocus)tune.focus({preventScroll:true});
+  }
+  function tuneStroke(save=false){
+    const value=slider.valueAsNumber;
+    const {pit,whole}=controls.distances=AppleControls.distances(value);
+    const percent=r=>Math.round(r*50)+'%';
+    $('pitAt').textContent=percent(pit);
+    $('wholeAt').textContent=percent(whole);
+    $('feelValue').textContent=value===50?'标准':value+' / 100';
+    slider.setAttribute('aria-valuetext',value+'，拖到苹果宽度的'+percent(pit)+'压出大坑，'+percent(whole)+'捏碎整颗');
+    if(save)try{localStorage.setItem('squish.apple.sensitivity',slider.value)}catch{}
+  }
+  try{
+    const value=localStorage.getItem('squish.apple.sensitivity');
+    if(value&&Number.isFinite(+value)&&+value>=0&&+value<=100)slider.value=value;
+  }catch{}
+  tuneStroke();
+  slider.addEventListener('input',()=>tuneStroke(true));
+  $('standard').onclick=()=>{slider.value='50';tuneStroke(true)};
+  tune.onclick=()=>showFeel(panel.hidden);
+  $('closeFeel').onclick=()=>showFeel(false,true);
+  for(const ev of ['pointerdown','focusin'])document.addEventListener(ev,e=>{
+    if(!panel.hidden&&!feel.contains(e.target))showFeel(false);
+  });
   const recorder=new AppleRecorder(canvas,monitor,audio,wake);
   function fit(){
     w=main.clientWidth;h=main.clientHeight;cx=w*.5;
@@ -6886,6 +7071,15 @@ class AppleMonitor{
     const hand=lastState&&!held?lastState:null;
     let msg='';
     const mobile=small.matches||touchUI.matches;
+    const stroke=held?.kind==='press'&&!squeeze&&controls.contact;
+    meter.hidden=!stroke?.range||held.travel<=5;
+    if(!meter.hidden){
+      const {pit,whole}=stroke.range;
+      meter.style.setProperty('--pit',100*pit/whole+'%');
+      fill.style.width=Math.min(100,100*stroke.reach/whole)+'%';
+      meter.dataset.open=String(!!stroke.opened);
+      $('pitLabel').textContent=thumbs&&!stroke.pierced?'压深':'大坑';
+    }
     if(held?.multi&&held.kind==='pending')msg='双指合拢捏碎 · 一起滑动旋转';
     else if(held?.kind==='pinch')msg=squeeze?'双指张合，把脆壳揉进泥里':'两指向内合拢，挤碎整颗';
     else if(held?.kind==='rotate')msg='左右转动苹果，上下查看顶部和底面';
@@ -6915,11 +7109,12 @@ class AppleMonitor{
       else if(thumbs&&apple.facesHole())msg='抬手捏上沿，放低捏下沿 · 握紧双拳捏爆';
       else if(hand.grip)msg='双拇指向里压出流心 · 双掌合拢或握紧挤碎整颗';
       else msg='双手从两侧托住 · 摊掌滑动旋转';
-    }else if(thumbs)msg='轻点剩余脆壳 · 从侧边向中间挤碎整颗';
-    else if(held?.kind==='press')msg=Math.abs(held.x)>.55?'向中间拖得越深，碎开的范围越大':'从中间往下压，或向外拉开软心';
-    else if(apple.broken)msg='从侧边往里挤，或从裂口向外拉';
+    }else if(stroke?.opened)msg=stroke.pierced?'松手留住大坑 · 继续拖远捏碎整颗':'继续拖远，捏碎整颗';
+    else if(thumbs)msg='轻点剩余脆壳 · 长拖捏碎整颗';
+    else if(stroke)msg='拖出大坑就松手 · 继续拖远捏碎整颗';
+    else if(apple.broken)msg='拖出大坑 · 继续拖远捏碎整颗';
     else if(!monitor.el.hidden)msg='摊开手掌放入镜头 · 握紧捏碎';
-    else msg=mobile?'轻点开裂 · 从中间下拉，挤出流心':'轻点开裂 · 从中间向下拖出流心 · 从两侧往里挤碎';
+    else msg='轻点开裂 · 拖出大坑 · 继续拖远捏碎整颗';
     if(hint.textContent!==msg)hint.textContent=msg;
     const rotate=mobile?'双指合拢捏碎 · 一起滑动旋转':'双指滑动、拖动空白处或右键拖动旋转';
     if($('rotateHint').textContent!==rotate)$('rotateHint').textContent=rotate;
@@ -6976,6 +7171,13 @@ class AppleMonitor{
     e.preventDefault();canvas.setPointerCapture(e.pointerId);tip.classList.add('pushed');
     unlock();cursor(e,true);instruction(x,y);wake();
   });
+  function drag(x,y,t){
+    held.travel=Math.max(held.travel,radius*Math.hypot(x-held.x,y-held.y));
+    if(held.travel>5){
+      controls.move(x,y,t);
+      instruction();
+    }
+  }
   canvas.addEventListener('pointermove',e=>{
     let [x,y]=xy(e);
     if(!held){const hit=onFruit(x,y);cursor(e,hit&&!tracker.session);if(hit)instruction(x,y);else instruction();return}
@@ -6990,8 +7192,7 @@ class AppleMonitor{
     if(held.kind==='rotate'){
       rotateTo(held.yaw+1.85*(x-held.x),held.tilt-1.53*(y-held.y));
     }else{
-      held.travel=Math.max(held.travel,radius*Math.hypot(x-held.x,y-held.y));
-      if(held.travel>5)controls.move(x,y,e.timeStamp);
+      drag(x,y,e.timeStamp);
     }
     cursor(e,true);wake();
   });
@@ -7005,10 +7206,15 @@ class AppleMonitor{
         controls.release(true);wake();return;
       }
     }
-    const {id,kind,start,travel}=held;
+    const {id,kind,start}=held;
     const [x,y]=e?xy(e):[2,2];
-    if(!cancel&&e&&kind==='press'&&e.timeStamp-start<420&&
-       travel<=5&&Math.hypot(x-held.x,y-held.y)*radius<=5)apple.tap();
+    if(!cancel&&e&&kind==='press'){
+      // The OS can coalesce the last movement into pointerup.
+      const c=controls.contact;
+      if(c&&(x!==c.px||y!==c.py))drag(x,y,e.timeStamp);
+      if(c?.range&&e.timeStamp-start<420&&c.reach<c.range.pit*.34)
+        apple.tap(c.range.sensitivity);
+    }
     const captured=id===undefined?[...touches.keys()]:[id];
     held=null;touches.clear();controls.release(cancel);
     for(const i of captured)if(canvas.hasPointerCapture(i))canvas.releasePointerCapture(i);
@@ -7144,6 +7350,7 @@ class AppleMonitor{
   $('volume').addEventListener('input',e=>volume(+e.target.value>0));
   addEventListener('keydown',e=>{
     if(e.metaKey||e.altKey||e.ctrlKey||e.repeat||recorder.dialog.open)return;
+    if(e.key==='Escape'&&!panel.hidden){showFeel(false,true);return}
     if(e.key==='Escape'&&picker.getAttribute('aria-expanded')==='true'){
       picker.setAttribute('aria-expanded','false');picker.focus();return;
     }
