@@ -84,7 +84,7 @@ button{font:inherit;-webkit-tap-highlight-color:transparent}
 #camera,#showHands{padding:0 18px}
 #showHands[hidden]{display:none}
 #camera[aria-pressed=false]{background:#e4efc4;border-color:#b1c67a63}
-#camera[aria-pressed=false]:hover{background:#daecac}
+@media(hover:hover){#camera[aria-pressed=false]:hover{background:#daecac}}
 #camera svg,#showHands svg{width:20px}
 #camera[aria-pressed=true],#showHands[aria-pressed=true]{background:#e6efc8}
 #camera[aria-pressed=true] svg{color:#5a7827;fill:#a6ca5030}
@@ -359,6 +359,7 @@ main.live #gestureHint{display:flex;align-items:center;justify-content:center;ga
    width:auto;height:50px;padding:0 27px;gap:9px;letter-spacing:.03em;font-size:15px;
    color:#fffef8;background:#43582f;border-color:#42512b;box-shadow:0 5px 16px #3b502329
  }
+ #camera[aria-pressed=false]:hover{background:#43582f}
  #camera[aria-pressed=false]:active{transform:translateX(-50%) scale(.97)}
  #camera[aria-pressed=false] span{display:inline}
  #camera[aria-pressed=false] svg{width:21px}
